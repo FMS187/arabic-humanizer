@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صياغة | أنسنة النصوص العربية وتحويل اللهجات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --input-bg: #0b1220;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      min-height: 100vh;
+      padding: 20px 14px 50px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    select {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .char-count {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1rem;
+      resize: vertical;
+      outline: none;
+      line-height: 1.8;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-copy {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 5px 12px;
+      font-size: 0.82rem;
+    }
+
+    .btn-copy:hover {
+      background: rgba(16, 185, 129, 0.25);
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status-error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      display: block;
+    }
+
+    .api-section h2 {
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+    }
+
+    .api-section p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+
+    pre {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+
+    .endpoint-box {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      direction: ltr;
+      text-align: left;
+      font-size: 0.9rem;
+      color: #60a5fa;
+      margin-bottom: 14px;
+      word-break: break-all;
+    }
+
+    @media (max-width: 768px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+      .editor-grid {
+        grid-template-columns: 1fr;
+      }
+      header h1 {
+        font-size: 1.55rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">مجاني 100% + واجهة API</div>
+      <h1>أنسنة النصوص العربية وتحويل اللهجات</h1>
+      <p>حوّل النصوص الآلية إلى أسلوب بشري طبيعي، أو بدّل بين اللهجات العربية بضغطة زر.</p>
+    </header>
+
+    <div class="card">
+      <div class="controls">
+        <div class="control-group">
+          <label for="mode">الوضع المطلوب</label>
+          <select id="mode">
+            <option value="humanize">أنسنة النص (إزالة الأسلوب الآلي)</option>
+            <option value="dialect">تحويل اللهجة فقط</option>
+            <option value="both">أنسنة + تحويل اللهجة معاً</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="dialect">اللغة / اللهجة</label>
+          <select id="dialect">
+            <option value="msa">العربية الفصحى السلسة</option>
+            <option value="saudi">اللهجة السعودية</option>
+            <option value="egyptian">اللهجة المصرية</option>
+            <option value="levantine">اللهجة الشامية</option>
+            <option value="gulf">اللهجة الخليجية</option>
+            <option value="yemeni">اللهجة اليمنية</option>
+            <option value="moroccan">اللهجة المغربية</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="tone">نبرة الأسلوب</label>
+          <select id="tone">
+            <option value="natural">طبيعية وعفوية</option>
+            <option value="professional">احترافية ومهنية</option>
+            <option value="friendly">ودودة وقريبة</option>
+            <option value="marketing">تسويقية جذابة</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="editor-grid">
+        <div>
+          <div class="box-header">
+            <span>النص الأصلي</span>
+            <span class="char-count" id="charCount">0 / 5000</span>
+          </div>
+          <textarea id="inputText" maxlength="5000" placeholder="الصق النص العربي هنا..."></textarea>
+        </div>
+
+        <div>
+          <div class="box-header">
+            <span>النص بعد المعالجة</span>
+            <button type="button" class="btn-copy" id="copyBtn">نسخ النتيجة</button>
+          </div>
+          <textarea id="outputText" readonly placeholder="ستظهر النتيجة هنا..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" id="submitBtn">معالجة النص الآن</button>
+        <button type="button" class="btn-secondary" id="clearBtn">مسح الكل</button>
+      </div>
+
+      <div id="statusMsg" class="status-msg"></div>
+    </div>
+
+    <div class="card api-section">
+      <h2>توثيق واجهة الـ API للمطورين</h2>
+      <p>يمكنك استدعاء الخدمة مباشرة من أي تطبيق أو موقع عبر إرسال طلب <strong>POST</strong> إلى الرابط التالي:</p>
+      <div class="endpoint-box" id="apiEndpoint">POST /api/humanize</div>
+      <pre id="apiExample"></pre>
+    </div>
+  </div>
+
+  <script>
+    const inputText = document.getElementById('inputText');
+    const outputText = document.getElementById('outputText');
+    const modeSelect = document.getElementById('mode');
+    const dialectSelect = document.getElementById('dialect');
+    const toneSelect = document.getElementById('tone');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const charCount = document.getElementById('charCount');
+    const statusMsg = document.getElementById('statusMsg');
+    const apiEndpoint = document.getElementById('apiEndpoint');
+    const apiExample = document.getElementById('apiExample');
+
+    // عرض رابط الـ API الحقيقي للموقع تلقائياً
+    const fullApiUrl = window.location.origin + '/api/humanize';
+    apiEndpoint.textContent = 'POST ' + fullApiUrl;
+    apiExample.textContent = `fetch("${fullApiUrl}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    text: "يُعد الذكاء الاصطناعي من أهم التقنيات الحديثة في عصرنا الحالي.",
+    mode: "humanize",     // humanize | dialect | both
+    dialect: "saudi",     // msa | saudi | egyptian | levantine | gulf | yemeni | moroccan
+    tone: "natural"       // natural | professional | friendly | marketing
+  })
+})
+.then(res => res.json())
+.then(data => console.log(data.result));`;
+
+    // تحديث عداد الحروف
+    inputText.addEventListener('input', () => {
+      charCount.textContent = `${inputText.value.length} / 5000`;
+    });
+
+    // إظهار رسالة خطأ
+    function showError(message) {
+      statusMsg.textContent = message;
+      statusMsg.className = 'status-msg status-error';
+    }
+
+    function clearError() {
+      statusMsg.textContent = '';
+      statusMsg.className = 'status-msg';
+    }
+
+    // إرسال النص للمعالجة
+    submitBtn.addEventListener('click', async () => {
+      clearError();
+      const text = inputText.value.trim();
+
+      if (!text) {
+        showError('يرجى كتابة أو لصق نص عربي أولاً.');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'جاري المعالجة...';
+      outputText.value = '';
+
+      try {
+        const response = await fetch('/api/humanize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            mode: modeSelect.value,
+            dialect: dialectSelect.value,
+            tone: toneSelect.value
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          showError(data.error || 'حدث خطأ أثناء المعالجة، حاول مرة أخرى.');
+        } else {
+          outputText.value = data.result;
+        }
+      } catch (err) {
+        showError('تعذر الاتصال بالسيرفر، تأكد من اتصالك بالإنترنت.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'معالجة النص الآن';
+      }
+    });
+
+    // زر المسح
+    clearBtn.addEventListener('click', () => {
+      inputText.value = '';
+      outputText.value = '';
+      charCount.textContent = '0 / 5000';
+      clearError();
+    });
+
+    // زر النسخ
+    copyBtn.addEventListener('click', async () => {
+      if (!outputText.value.trim()) return;
+      try {
+        await navigator.clipboard.writeText(outputText.value);
+        const oldText = copyBtn.textContent;
+        copyBtn.textContent = 'تم النسخ!';
+        setTimeout(() => {
+          copyBtn.textContent = oldText;
+        }, 1500);
+      } catch (err) {
+        showError('لم نتمكن من النسخ تلقائياً، يمكنك تحديد النص ونسخه يدوياً.');
+      }
+    });
+  </script>
+</body>
+</html>
