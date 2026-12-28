@@ -254,6 +254,43 @@
       margin-bottom: 14px;
     }
 
+    .divider {
+      border: none;
+      border-top: 1px solid var(--card-border);
+      margin: 24px 0;
+    }
+
+    .mcp-steps {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding-right: 20px;
+      margin-top: 10px;
+    }
+
+    .mcp-steps li {
+      margin-bottom: 6px;
+    }
+
+    .endpoint-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .endpoint-text {
+      direction: ltr;
+      text-align: left;
+      font-size: 0.88rem;
+      color: #60a5fa;
+      word-break: break-all;
+    }
+
     pre {
       background: var(--input-bg);
       border: 1px solid var(--card-border);
@@ -267,19 +304,6 @@
       line-height: 1.6;
     }
 
-    .endpoint-box {
-      background: var(--input-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      direction: ltr;
-      text-align: left;
-      font-size: 0.9rem;
-      color: #60a5fa;
-      margin-bottom: 14px;
-      word-break: break-all;
-    }
-
     @media (max-width: 768px) {
       .controls {
         grid-template-columns: 1fr;
@@ -290,13 +314,17 @@
       header h1 {
         font-size: 1.55rem;
       }
+      .endpoint-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="badge">مجاني 100% + واجهة API</div>
+      <div class="badge">مجاني 100% + API &amp; MCP</div>
       <h1>أنسنة النصوص العربية وتحويل اللهجات</h1>
       <p>حوّل النصوص الآلية إلى أسلوب بشري طبيعي، أو بدّل بين اللهجات العربية بضغطة زر.</p>
     </header>
@@ -363,13 +391,30 @@
     </div>
 
     <div class="dev-toggle-wrap">
-      <button type="button" class="btn-dev-toggle" id="devToggleBtn">للمطورين (عرض واجهة الـ API)</button>
+      <button type="button" class="btn-dev-toggle" id="devToggleBtn">للمطورين (API + ربط Claude MCP)</button>
     </div>
 
     <div class="card api-section" id="apiSection">
+      <h2>ربط الأداة مع Claude (طبقة MCP)</h2>
+      <p>يمكنك إضافة هذه الأداة مباشرة داخل <strong>Claude</strong> أو <strong>Cursor</strong> لاستخدامها أثناء المحادثة:</p>
+      <div class="endpoint-row">
+        <span class="endpoint-text" id="mcpEndpoint"></span>
+        <button type="button" class="btn-copy" id="copyMcpBtn">نسخ رابط MCP</button>
+      </div>
+      <ol class="mcp-steps">
+        <li>افتح إعدادات <strong>Claude</strong> ثم اختر <strong>Connectors</strong> (أو Integrations).</li>
+        <li>اضغط على <strong>Add custom connector</strong>.</li>
+        <li>اكتب أي اسم (مثل: <code>Arabic Humanizer</code>) والصق رابط الـ MCP أعلاه واضغط حفظ.</li>
+      </ol>
+
+      <hr class="divider" />
+
       <h2>توثيق واجهة الـ API للمطورين</h2>
       <p>يمكنك استدعاء الخدمة مباشرة من أي تطبيق أو موقع عبر إرسال طلب <strong>POST</strong> إلى الرابط التالي:</p>
-      <div class="endpoint-box" id="apiEndpoint">POST /api/humanize</div>
+      <div class="endpoint-row">
+        <span class="endpoint-text" id="apiEndpoint"></span>
+        <button type="button" class="btn-copy" id="copyApiBtn">نسخ رابط API</button>
+      </div>
       <pre id="apiExample"></pre>
     </div>
   </div>
@@ -386,6 +431,9 @@
     const charCount = document.getElementById('charCount');
     const statusMsg = document.getElementById('statusMsg');
     const apiEndpoint = document.getElementById('apiEndpoint');
+    const mcpEndpoint = document.getElementById('mcpEndpoint');
+    const copyApiBtn = document.getElementById('copyApiBtn');
+    const copyMcpBtn = document.getElementById('copyMcpBtn');
     const apiExample = document.getElementById('apiExample');
     const devToggleBtn = document.getElementById('devToggleBtn');
     const apiSection = document.getElementById('apiSection');
@@ -394,13 +442,17 @@
     devToggleBtn.addEventListener('click', () => {
       const isShown = apiSection.classList.toggle('show');
       devToggleBtn.textContent = isShown
-        ? 'إخفاء توثيق الـ API'
-        : 'للمطورين (عرض واجهة الـ API)';
+        ? 'إخفاء قسم المطورين'
+        : 'للمطورين (API + ربط Claude MCP)';
     });
 
-    // عرض رابط الـ API الحقيقي للموقع تلقائياً
+    // عرض روابط API و MCP تلقائياً
     const fullApiUrl = window.location.origin + '/api/humanize';
-    apiEndpoint.textContent = 'POST ' + fullApiUrl;
+    const fullMcpUrl = window.location.origin + '/api/mcp';
+
+    apiEndpoint.textContent = fullApiUrl;
+    mcpEndpoint.textContent = fullMcpUrl;
+
     apiExample.textContent = `fetch("${fullApiUrl}", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -413,6 +465,23 @@
 })
 .then(res => res.json())
 .then(data => console.log(data.result));`;
+
+    // دالة مساعدة للنسخ
+    async function copyTextWithFeedback(textToCopy, buttonEl) {
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        const oldText = buttonEl.textContent;
+        buttonEl.textContent = 'تم النسخ!';
+        setTimeout(() => {
+          buttonEl.textContent = oldText;
+        }, 1500);
+      } catch (err) {
+        showError('لم نتمكن من النسخ تلقائياً، يمكنك النسخ يدوياً.');
+      }
+    }
+
+    copyMcpBtn.addEventListener('click', () => copyTextWithFeedback(fullMcpUrl, copyMcpBtn));
+    copyApiBtn.addEventListener('click', () => copyTextWithFeedback(fullApiUrl, copyApiBtn));
 
     // تحديث عداد الحروف
     inputText.addEventListener('input', () => {
@@ -479,19 +548,10 @@
       clearError();
     });
 
-    // زر النسخ
-    copyBtn.addEventListener('click', async () => {
+    // زر نسخ النتيجة
+    copyBtn.addEventListener('click', () => {
       if (!outputText.value.trim()) return;
-      try {
-        await navigator.clipboard.writeText(outputText.value);
-        const oldText = copyBtn.textContent;
-        copyBtn.textContent = 'تم النسخ!';
-        setTimeout(() => {
-          copyBtn.textContent = oldText;
-        }, 1500);
-      } catch (err) {
-        showError('لم نتمكن من النسخ تلقائياً، يمكنك تحديد النص ونسخه يدوياً.');
-      }
+      copyTextWithFeedback(outputText.value, copyBtn);
     });
   </script>
 </body>
