@@ -216,6 +216,33 @@
       display: block;
     }
 
+    .dev-toggle-wrap {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .btn-dev-toggle {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--card-border);
+      padding: 8px 18px;
+      font-size: 0.86rem;
+      border-radius: 999px;
+    }
+
+    .btn-dev-toggle:hover {
+      color: var(--text);
+      border-color: var(--primary);
+    }
+
+    .api-section {
+      display: none;
+    }
+
+    .api-section.show {
+      display: block;
+    }
+
     .api-section h2 {
       font-size: 1.25rem;
       margin-bottom: 10px;
@@ -335,7 +362,11 @@
       <div id="statusMsg" class="status-msg"></div>
     </div>
 
-    <div class="card api-section">
+    <div class="dev-toggle-wrap">
+      <button type="button" class="btn-dev-toggle" id="devToggleBtn">للمطورين (عرض واجهة الـ API)</button>
+    </div>
+
+    <div class="card api-section" id="apiSection">
       <h2>توثيق واجهة الـ API للمطورين</h2>
       <p>يمكنك استدعاء الخدمة مباشرة من أي تطبيق أو موقع عبر إرسال طلب <strong>POST</strong> إلى الرابط التالي:</p>
       <div class="endpoint-box" id="apiEndpoint">POST /api/humanize</div>
@@ -356,6 +387,16 @@
     const statusMsg = document.getElementById('statusMsg');
     const apiEndpoint = document.getElementById('apiEndpoint');
     const apiExample = document.getElementById('apiExample');
+    const devToggleBtn = document.getElementById('devToggleBtn');
+    const apiSection = document.getElementById('apiSection');
+
+    // زر إظهار وإخفاء قسم المطورين
+    devToggleBtn.addEventListener('click', () => {
+      const isShown = apiSection.classList.toggle('show');
+      devToggleBtn.textContent = isShown
+        ? 'إخفاء توثيق الـ API'
+        : 'للمطورين (عرض واجهة الـ API)';
+    });
 
     // عرض رابط الـ API الحقيقي للموقع تلقائياً
     const fullApiUrl = window.location.origin + '/api/humanize';
