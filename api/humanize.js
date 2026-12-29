@@ -1,15 +1,12 @@
 export default async function handler(req, res) {
-  // السماح باستخدام الـ API من أي موقع أو تطبيق خارجي (CORS)
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  // الرد على طلبات الفحص المبدئي للمتصفح
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  // التأكد أن الطلب من نوع POST فقط
   if (req.method !== 'POST') {
     return res.status(405).json({
       success: false,
@@ -25,7 +22,6 @@ export default async function handler(req, res) {
       tone = 'natural'
     } = req.body || {};
 
-    // التأكد من وجود نص
     if (!text || typeof text !== 'string' || text.trim().length === 0) {
       return res.status(400).json({
         success: false,
@@ -33,7 +29,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // حد أقصى لطول النص لحماية الخدمة المجانية
     if (text.length > 5000) {
       return res.status(400).json({
         success: false,
@@ -49,7 +44,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // قاموس اللهجات
     const dialectsMap = {
       msa: 'العربية الفصحى المعاصرة السلسة والطبيعية (بدون تكلف أو تعقيد)',
       saudi: 'اللهجة السعودية البيضاء الطبيعية والمفهومة',
@@ -60,7 +54,6 @@ export default async function handler(req, res) {
       moroccan: 'اللهجة المغربية المبسطة والمفهومة'
     };
 
-    // قاموس النبرة
     const tonesMap = {
       natural: 'طبيعية وبشرية وعفوية',
       professional: 'احترافية ومهنية ومقنعة',
@@ -71,10 +64,9 @@ export default async function handler(req, res) {
     const selectedDialect = dialectsMap[dialect] || dialectsMap.msa;
     const selectedTone = tonesMap[tone] || tonesMap.natural;
 
-    // بناء التعليمات الدقيقة للذكاء الاصطناعي
     let taskInstruction = '';
     if (mode === 'humanize') {
-      taskInstruction = `أعد صياغة النص التالي وأنسنته بالكامل ليبدو وكأنه مكتوب بقلم كاتب عربي محترف، وتخلص تماماً من الأسلوب الآلي والرتيب والعبارات المكررة للذكاء الاصطناعي (مثل: في الختام، علاوة على ذلك، يُعد، من الجدير بالذكر). اجعل اللغة: ${selectedDialect}، وبنبرة: ${selectedTone}.`;
+      taskInstruction = `أعد صياغة النص التالي وأنسنته بالكامل ليبدو وكأنه مكتوب بقلم كاتب عربي محترف، وتخلص من الأسلوب الآلي والرتيب والعبارات المكررة للذكاء الاصطناعي. اجعل اللغة: ${selectedDialect}، وبنبرة: ${selectedTone}.`;
     } else if (mode === 'dialect') {
       taskInstruction = `حوّل النص التالي بدقة إلى ${selectedDialect}، مع الحفاظ التام على المعنى الأصلي وجعله طبيعياً وكأنه صادر من متحدث أصلي للهجة، وبنبرة: ${selectedTone}.`;
     } else {
@@ -84,17 +76,17 @@ export default async function handler(req, res) {
     const prompt = `أنت خبير لغة عربية وصياغة محتوى بشري ومحترف في اللهجات العربية.
 المهمة: ${taskInstruction}
 
-قواعد صارمة:
-1. حافظ على المعنى والمعلومات الأصلية بدون اختراع حقائق جديدة.
-2. لا تضف أي مقدمات أو شروحات مثل "إليك النص المعدل:" أو "بالتأكيد".
-3. أرجع النص النهائي فقط ومباشرة.
+قواعد صارمة جداً:
+1. ممنوع التلخيص أو الاختصار أو حذف أي جملة أو بداية أو نهاية من النص الأصلي.
+2. أعد صياغة كل فقرة وكل فكرة بالكامل من أول كلمة إلى آخر كلمة، وحافظ على نفس طول النص تقريباً وترتيب فقراته.
+3. لا تخترع حقائق جديدة، ولا تضف أي مقدمات أو شروحات مثل "إليك النص المعدل:".
+4. أرجع النص النهائي الكامل فقط ومباشرة.
 
 النص الأصلي:
 """
 ${text.trim()}
 """`;
 
-    // الاتصال بـ Gemini API المجاني
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
     const response = await fetch(geminiUrl, {
@@ -108,7 +100,8 @@ ${text.trim()}
         ],
         generationConfig: {
           temperature: 0.75,
-          topP: 0.9
+          topP: 0.9,
+          maxOutputTokens: 8192
         }
       })
     });
