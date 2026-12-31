@@ -1,4 +1,4 @@
-// دالة ذكية لتقسيم النصوص الطويلة إلى أجزاء متناسقة بدون قطع الكلمات
+// دالة ذكية لتقسيم النصوص إلى أجزاء متناسقة بدون قطع الكلمات
 function splitTextIntoChunks(text, maxChunkSize = 2000) {
   const paragraphs = text.split(/\n+/);
   const chunks = [];
@@ -56,7 +56,6 @@ async function processChunkWithRetry(geminiUrl, prompt, originalChunk, retries =
 
       if (!response.ok) {
         if (attempt < retries) continue;
-        // إذا فشلت كل المحاولات، نرجع الجزء الأصلي كما هو ولا نحذفه
         return { text: originalChunk, fallback: true };
       }
 
@@ -70,7 +69,6 @@ async function processChunkWithRetry(geminiUrl, prompt, originalChunk, retries =
     }
   }
 
-  // ضمان عدم ضياع أي فقرة أبداً
   return { text: originalChunk, fallback: true };
 }
 
@@ -105,10 +103,10 @@ export default async function handler(req, res) {
       });
     }
 
-    if (text.length > 15000) {
+    if (text.length > 5000) {
       return res.status(400).json({
         success: false,
-        error: 'النص طويل جداً، الحد الأقصى 15,000 حرف'
+        error: 'النص طويل جداً، الحد الأقصى 5,000 حرف لضمان دقة النتيجة وعدم حذف أي جزء'
       });
     }
 
@@ -160,7 +158,7 @@ export default async function handler(req, res) {
 المهمة: ${taskInstruction}
 
 قواعد صارمة جداً:
-1. ممنوع التلخيص أو الاختصار أو حذف أي جملة أو فقرة أو رقم من النص.
+1. ممنوع التلخيص أو الاختصار أو دمج أو حذف أي جملة أو فقرة أو رقم من النص.
 2. أعد صياغة كل فقرة وكل فكرة بالكامل من أول كلمة إلى آخر كلمة بنفس الطول تقريباً وبنفس الترتيب.
 3. لا تخترع حقائق جديدة، ولا تضف أي مقدمات أو شروحات مثل "إليك النص المعدل:".
 4. أرجع النص النهائي الكامل فقط ومباشرة.
