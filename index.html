@@ -372,9 +372,9 @@
         <div>
           <div class="box-header">
             <span>النص الأصلي</span>
-            <span class="char-count" id="charCount">0 / 15000</span>
+            <span class="char-count" id="charCount">0 / 5000</span>
           </div>
-          <textarea id="inputText" placeholder="الصق النص العربي هنا (يدعم حتى 15,000 حرف)..."></textarea>
+          <textarea id="inputText" placeholder="الصق النص العربي هنا (حتى 5,000 حرف لضمان الدقة الكاملة)..."></textarea>
         </div>
 
         <div>
@@ -442,7 +442,7 @@
     const devToggleBtn = document.getElementById('devToggleBtn');
     const apiSection = document.getElementById('apiSection');
 
-    const MAX_CHARS = 15000;
+    const MAX_CHARS = 5000;
 
     devToggleBtn.addEventListener('click', () => {
       const isShown = apiSection.classList.toggle('show');
@@ -516,12 +516,12 @@
       }
 
       if (text.length > MAX_CHARS) {
-        showError(`النص أطول من الحد المسموح (${MAX_CHARS} حرف). يرجى تقليله قليلاً أو تقسيمه.`);
+        showError(`النص أطول من الحد المسموح (${MAX_CHARS} حرف). لضمان عدم حذف أي جزء، يرجى تقسيمه وإرساله على دفعات.`);
         return;
       }
 
       submitBtn.disabled = true;
-      submitBtn.textContent = 'جاري المعالجة (قد يستغرق لحظات للنصوص الطويلة)...';
+      submitBtn.textContent = 'جاري المعالجة...';
       outputText.value = '';
 
       try {
