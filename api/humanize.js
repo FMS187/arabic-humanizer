@@ -1,5 +1,5 @@
 // دالة ذكية لتقسيم النصوص الطويلة إلى أجزاء متناسقة بدون قطع الكلمات
-function splitTextIntoChunks(text, maxChunkSize = 1500) {
+function splitTextIntoChunks(text, maxChunkSize = 2000) {
   const paragraphs = text.split(/\n+/);
   const chunks = [];
   let currentChunk = '';
@@ -16,7 +16,6 @@ function splitTextIntoChunks(text, maxChunkSize = 1500) {
       if (trimmed.length <= maxChunkSize) {
         currentChunk = trimmed;
       } else {
-        // لو فقرة واحدة لحالها أطول من الحد، نقسمها حسب الجمل أو المسافات
         const sentences = trimmed.split(/(?<=[.!?؟،])\s+/);
         let temp = '';
         for (const sentence of sentences) {
@@ -34,6 +33,45 @@ function splitTextIntoChunks(text, maxChunkSize = 1500) {
 
   if (currentChunk) chunks.push(currentChunk);
   return chunks;
+}
+
+// دالة مساعدة لإرسال الجزء لـ Gemini مع إعادة المحاولة تلقائياً إذا فشل
+async function processChunkWithRetry(geminiUrl, prompt, originalChunk, retries = 2) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(geminiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.75,
+            topP: 0.9,
+            maxOutputTokens: 8192
+          }
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (attempt < retries) continue;
+        // إذا فشلت كل المحاولات، نرجع الجزء الأصلي كما هو ولا نحذفه
+        return { text: originalChunk, fallback: true };
+      }
+
+      const resultPart = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+
+      if (resultPart && resultPart.length > 0) {
+        return { text: resultPart, fallback: false };
+      }
+    } catch (err) {
+      if (attempt < retries) continue;
+    }
+  }
+
+  // ضمان عدم ضياع أي فقرة أبداً
+  return { text: originalChunk, fallback: true };
 }
 
 export default async function handler(req, res) {
@@ -113,17 +151,17 @@ export default async function handler(req, res) {
 
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
-    // تقسيم النص إذا كان طويلاً
-    const chunks = splitTextIntoChunks(text.trim(), 1500);
+    const chunks = splitTextIntoChunks(text.trim(), 2000);
     const processedChunks = [];
+    let fallbackCount = 0;
 
     for (const chunk of chunks) {
       const prompt = `أنت خبير لغة عربية وصياغة محتوى بشري ومحترف في اللهجات العربية.
 المهمة: ${taskInstruction}
 
 قواعد صارمة جداً:
-1. ممنوع التلخيص أو الاختصار أو حذف أي جملة أو بداية أو نهاية من النص.
-2. أعد صياغة كل فقرة وكل فكرة بالكامل من أول كلمة إلى آخر كلمة بنفس الطول تقريباً.
+1. ممنوع التلخيص أو الاختصار أو حذف أي جملة أو فقرة أو رقم من النص.
+2. أعد صياغة كل فقرة وكل فكرة بالكامل من أول كلمة إلى آخر كلمة بنفس الطول تقريباً وبنفس الترتيب.
 3. لا تخترع حقائق جديدة، ولا تضف أي مقدمات أو شروحات مثل "إليك النص المعدل:".
 4. أرجع النص النهائي الكامل فقط ومباشرة.
 
@@ -132,32 +170,9 @@ export default async function handler(req, res) {
 ${chunk}
 """`;
 
-      const response = await fetch(geminiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.75,
-            topP: 0.9,
-            maxOutputTokens: 8192
-          }
-        })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        return res.status(response.status).json({
-          success: false,
-          error: data?.error?.message || 'حدث خطأ أثناء الاتصال بـ Gemini API'
-        });
-      }
-
-      const resultPart = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      if (resultPart) {
-        processedChunks.push(resultPart);
-      }
+      const result = await processChunkWithRetry(geminiUrl, prompt, chunk, 2);
+      processedChunks.push(result.text);
+      if (result.fallback) fallbackCount++;
     }
 
     const finalResult = processedChunks.join('\n\n').trim();
@@ -176,7 +191,8 @@ ${chunk}
         mode,
         dialect,
         tone,
-        chunksProcessed: chunks.length
+        chunksProcessed: chunks.length,
+        fallbackChunks: fallbackCount
       }
     });
   } catch (error) {
